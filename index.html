@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Melody's Cafe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;700&display=swap');
+        body { font-family: 'Quicksand', sans-serif; background-color: #FFF0F5; overflow-x: hidden; touch-action: manipulation; }
+        .title-font { font-family: 'Fredoka One', cursive; }
+        .pink-gradient { background: linear-gradient(180deg, #FFB6C1 0%, #FF69B4 100%); }
+        .cat-card { background: white; border: 4px solid #FFB6C1; border-radius: 30px; box-shadow: 0 10px 0 #FFB6C1; }
+        .btn-bounce:active { transform: scale(0.95); }
+        .heart { position: absolute; pointer-events: none; animation: float 1s ease-out forwards; }
+        @keyframes float { 0% { transform: translateY(0px); opacity: 1; } 100% { transform: translateY(-100px); opacity: 0; } }
+        .level-badge { background: #FF69B4; color: white; padding: 2px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
+        
+        @keyframes melody-float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(2deg); }
+        }
+        .melody-float { animation: melody-float 3s ease-in-out infinite; }
+        .melody-svg { width: 180px; height: 180px; filter: drop-shadow(0 8px 20px rgba(255, 105, 180, 0.4)); }
+        
+        .mic-active { animation: pulse-red 1.5s infinite; background-color: #fee2e2 !important; border-color: #ef4444 !important; }
+        @keyframes pulse-red { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div id="app" class="w-full max-w-md h-[95vh] flex flex-col relative">
+        <div class="flex items-center justify-between mb-2 px-2">
+            <div class="flex items-center space-x-2">
+                <span class="text-3xl">🐾</span>
+                <div>
+                    <span id="level-name" class="level-badge">Level 1: Match</span>
+                    <div class="h-2 w-24 bg-pink-100 rounded-full mt-1 overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-pink-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white px-3 py-1 rounded-full border-2 border-pink-200 text-pink-500 font-bold">⭐ <span id="score">0</span></div>
+        </div>
+
+        <div id="main-container" class="cat-card flex-grow flex flex-col p-6 text-center relative overflow-y-auto">
+            <div id="screen-content" class="w-full h-full flex flex-col items-center justify-center space-y-6">
+                <!-- Start Screen -->
+                <div id="start-screen" class="space-y-6 flex flex-col items-center">
+                    <div class="melody-svg melody-float">
+                        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M60,80 Q40,10 80,45 Q100,70 90,90" fill="#FF85B2" stroke="#FF69B4" stroke-width="2"/>
+                            <path d="M140,80 Q170,40 160,85 Q150,130 130,95" fill="#FF85B2" stroke="#FF69B4" stroke-width="2"/>
+                            <circle cx="100" cy="110" r="60" fill="#FF85B2" stroke="#FF69B4" stroke-width="2"/>
+                            <path d="M65,115 Q65,85 100,85 Q135,85 135,115 Q135,145 100,145 Q65,145 65,115" fill="white" />
+                            <circle cx="85" cy="115" r="4.5" fill="#442222" />
+                            <circle cx="115" cy="115" r="4.5" fill="#442222" />
+                            <ellipse cx="100" cy="125" rx="5" ry="3.5" fill="#FFD700" />
+                            <g transform="translate(130, 75) scale(0.8)">
+                                <circle cx="0" cy="0" r="18" fill="white" stroke="#eee" stroke-width="1"/>
+                                <circle cx="0" cy="0" r="6" fill="#FFD700" />
+                                <path d="M0,-18 Q5,-25 10,-18 Q15,-11 0,0" fill="white" />
+                                <path d="M18,0 Q25,5 18,10 Q11,15 0,0" fill="white" />
+                                <path d="M0,18 Q-5,25 -10,18 Q-15,11 0,0" fill="white" />
+                                <path d="M-18,0 Q-25,-5 -18,-10 Q-11,-15 0,0" fill="white" />
+                            </g>
+                        </svg>
+                    </div>
+                    <h1 class="title-font text-4xl text-pink-500 text-shadow-sm">Melody's Cafe</h1>
+                    <p class="text-gray-500 px-4">Welcome back, Princess! Help My Melody organize the Cafe treats!</p>
+                    <button onclick="nextLevel()" class="pink-gradient text-white px-10 py-4 rounded-full title-font text-xl shadow-lg btn-bounce">START CAFE 🐾</button>
+                </div>
+            </div>
+
+            <div id="melody-helper" class="mt-4 hidden animate-bounce">
+                <div class="bg-pink-50 p-3 rounded-2xl border-2 border-pink-200 text-sm text-pink-600 font-bold">
+                    <span id="melody-text">"Let's play together!"</span>
+                </div>
+                <div class="text-4xl mt-1">🐰</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = "";
+        let currentLevel = 0;
+        let currentStage = 0;
+        let score = 0;
+        let recognition;
+        
+        // Cache for pre-generated audio
+        const audioCache = new Map();
+
+        // Initialize Speech Recognition
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+        }
+
+        const level1Data = [
+            { text: "Too many snacks", display: "Too many", emoji: "🍟" },
+            { text: "Too much salt", display: "Too much", emoji: "🧂" },
+            { text: "One third of the meat", display: "One third", emoji: "🥩" },
+            { text: "One quarter of the fruit", display: "One quarter", emoji: "🍎" },
+            { text: "Enough vegetables", display: "Enough", emoji: "🥦" },
+            { text: "The least sugar", display: "Least", emoji: "🍬" }
+        ];
+
+        const level2Data = [
+            { word: "Vegetables", phonic: "Ve-ge-ta-bles", hint: "Green and healthy!", emoji: "🥦" },
+            { word: "Fruit", phonic: "Frui-t", hint: "Sweet and natural!", emoji: "🍎" },
+            { word: "Sugar", phonic: "Su-gar", hint: "Sweet crystals!", emoji: "🍬" },
+            { word: "Meat", phonic: "Mea-t", hint: "Protein food!", emoji: "🥩" }
+        ];
+
+        const level3Data = [
+            { word: "Snacks", hint: "Yummy between meals", emoji: "🍟" },
+            { word: "Salt", hint: "White and savory", emoji: "🧂" },
+            { word: "Sugar", hint: "Very sweet", emoji: "🍬" },
+            { word: "Vegetables", hint: "Eat different colors!", emoji: "🥦" }
+        ];
+
+        function createWavHeader(sampleRate, numChannels, bitsPerSample, pcmLength) {
+            const buffer = new ArrayBuffer(44);
+            const view = new DataView(buffer);
+            view.setUint32(0, 0x46464952, true); 
+            view.setUint32(4, 36 + pcmLength, true); 
+            view.setUint32(8, 0x45564157, true); 
+            view.setUint32(12, 0x20746d66, true); 
+            view.setUint32(16, 16, true); 
+            view.setUint16(20, 1, true); 
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * numChannels * bitsPerSample / 8, true);
+            view.setUint16(32, numChannels * bitsPerSample / 8, true);
+            view.setUint16(34, bitsPerSample, true);
+            view.setUint32(36, 0x61746164, true); 
+            view.setUint32(40, pcmLength, true);
+            return buffer;
+        }
+
+        // Exponential backoff fetch helper
+        async function fetchWithRetry(url, options, retries = 5, delay = 1000) {
+            try {
+                const response = await fetch(url, options);
+                if (!response.ok) throw new Error('API Error');
+                return await response.json();
+            } catch (err) {
+                if (retries > 0) {
+                    await new Promise(r => setTimeout(r, delay));
+                    return fetchWithRetry(url, options, retries - 1, delay * 2);
+                }
+                throw err;
+            }
+        }
+
+        // PRE-CACHE function to fetch audio before needed
+        async function preCacheAudio(text, mode = "normal") {
+            const cacheKey = `${mode}:${text}`;
+            if (audioCache.has(cacheKey)) return;
+
+            const voiceName = mode === "phonics" ? "Puck" : "Zephyr";
+            const prompt = mode === "phonics" ? `Say slowly and clearly: ${text}` : `Say naturally: ${text}`;
+            
+            try {
+                const result = await fetchWithRetry(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: {
+                            responseModalities: ["AUDIO"],
+                            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName } } }
+                        }
+                    })
+                });
+
+                if (result.candidates?.[0]?.content?.parts?.[0]?.inlineData) {
+                    const base64Data = result.candidates[0].content.parts[0].inlineData.data;
+                    const pcmData = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0));
+                    const wavHeader = createWavHeader(24000, 1, 16, pcmData.length);
+                    const blob = new Blob([wavHeader, pcmData], { type: 'audio/wav' });
+                    audioCache.set(cacheKey, URL.createObjectURL(blob));
+                }
+            } catch (e) {
+                console.warn("Pre-cache failed for", text);
+            }
+        }
+
+        async function speak(text, mode = "normal") {
+            const cacheKey = `${mode}:${text}`;
+            
+            // Try to use cached audio for zero latency
+            if (audioCache.has(cacheKey)) {
+                const audio = new Audio(audioCache.get(cacheKey));
+                audio.playbackRate = mode === "phonics" ? 0.75 : 1.1;
+                return new Promise(resolve => {
+                    audio.onended = resolve;
+                    audio.play();
+                });
+            }
+
+            // Fallback to Browser TTS immediately if cache is missing (prevent waiting)
+            return new Promise((resolve) => {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = mode === "phonics" ? 0.5 : 1.1;
+                utterance.onend = resolve;
+                window.speechSynthesis.speak(utterance);
+                // Also trigger a background cache for next time
+                preCacheAudio(text, mode);
+            });
+        }
+
+        function renderLevel1() {
+            const item = level1Data[currentStage];
+            // Pre-cache next item too
+            if (currentStage + 1 < level1Data.length) preCacheAudio(level1Data[currentStage+1].text);
+            
+            document.getElementById('level-name').innerText = "Level 1: Match";
+            document.getElementById('melody-text').innerText = "Listen! What is Melody asking for?";
+            document.getElementById('melody-helper').classList.remove('hidden');
+            
+            const content = document.getElementById('screen-content');
+            content.innerHTML = `
+                <div class="text-6xl mb-4">👂</div>
+                <button id="hear-btn" onclick="playCommand('${item.text}')" class="bg-pink-100 p-5 rounded-full text-pink-500 font-bold mb-6 border-2 border-pink-200 shadow-md btn-bounce">
+                    🔊 Hear Command
+                </button>
+                <div class="grid grid-cols-2 gap-4 w-full px-2">
+                    ${level1Data.slice(0, 4).map((d) => `
+                        <button onclick="checkLevel1('${d.text}')" class="p-4 cat-card flex flex-col items-center btn-bounce">
+                            <span class="text-4xl">${d.emoji}</span>
+                            <span class="text-[10px] uppercase font-bold text-pink-400 mt-2">${d.display}</span>
+                        </button>
+                    `).sort(() => Math.random() - 0.5).join('')}
+                </div>
+            `;
+            // Background pre-cache the current one just in case
+            preCacheAudio(item.text);
+        }
+
+        async function playCommand(text) {
+            const btn = document.getElementById('hear-btn');
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+            await speak(text);
+            btn.disabled = false;
+            btn.classList.remove('opacity-50');
+        }
+
+        function checkLevel1(selected) {
+            if (selected === level1Data[currentStage].text) {
+                celebrate();
+                currentStage++;
+                if (currentStage >= 4) { 
+                    currentLevel = 2; currentStage = 0; 
+                    // Pre-cache level 2 start
+                    preCacheAudio(level2Data[0].word);
+                    preCacheAudio(level2Data[0].phonic, "phonics");
+                    setTimeout(renderLevel2, 800); 
+                }
+                else renderLevel1();
+            } else {
+                document.getElementById('melody-text').innerText = "Try again, Princess! 🌸";
+            }
+        }
+
+        function renderLevel2() {
+            const item = level2Data[currentStage];
+            // Pre-cache next item
+            if (currentStage + 1 < level2Data.length) {
+                preCacheAudio(level2Data[currentStage+1].word);
+                preCacheAudio(level2Data[currentStage+1].phonic, "phonics");
+            }
+
+            document.getElementById('level-name').innerText = "Level 2: Pronounce";
+            document.getElementById('melody-text').innerText = `Listen then repeat: ${item.word}`;
+            
+            const content = document.getElementById('screen-content');
+            content.innerHTML = `
+                <div class="text-6xl mb-2">${item.emoji}</div>
+                <h2 class="title-font text-3xl text-pink-500 mb-4">${item.word}</h2>
+                <div class="bg-pink-50 p-6 rounded-3xl w-full border-2 border-pink-100 mb-6 shadow-inner">
+                    <p class="text-[10px] text-pink-400 uppercase font-bold mb-2 tracking-widest">Phonics Breakdown</p>
+                    <p class="text-3xl font-bold text-pink-600 tracking-[0.15em]">${item.phonic}</p>
+                </div>
+                <div class="flex flex-col gap-3 w-full">
+                    <button id="listen-btn" onclick="handleSequence('${item.word}', '${item.phonic}')" class="bg-white border-2 border-pink-200 text-pink-500 py-4 rounded-full font-bold shadow-md btn-bounce">
+                        🔊 1. Listen First
+                    </button>
+                    <button id="mic-btn" onclick="startMic('${item.word}')" class="hidden pink-gradient text-white py-4 rounded-full font-bold shadow-lg flex items-center justify-center gap-3 btn-bounce">
+                        <span>🎙️</span> 2. Say Word
+                    </button>
+                </div>
+            `;
+        }
+
+        async function handleSequence(word, phonic) {
+            const btn = document.getElementById('listen-btn');
+            btn.disabled = true;
+            btn.innerText = "Listening...";
+            
+            await speak(word);
+            document.getElementById('melody-text').innerText = "Now slowly...";
+            await speak(phonic, "phonics");
+            
+            btn.classList.add('hidden');
+            document.getElementById('mic-btn').classList.remove('hidden');
+            document.getElementById('melody-text').innerText = "Your turn! Tap the mic!";
+        }
+
+        function startMic(target) {
+            if (!recognition) {
+                celebrate();
+                nextStageLevel2();
+                return;
+            }
+
+            const micBtn = document.getElementById('mic-btn');
+            micBtn.classList.add('mic-active');
+            micBtn.innerText = "✨ Listening... ✨";
+            recognition.start();
+
+            recognition.onresult = (event) => {
+                const speech = event.results[0][0].transcript.toLowerCase();
+                if (speech.includes(target.toLowerCase()) || speech.length > 2) {
+                    celebrate();
+                    document.getElementById('melody-text').innerText = "Perfect! 💖";
+                    setTimeout(nextStageLevel2, 1200);
+                } else {
+                    document.getElementById('melody-text').innerText = "Try again! 🌸";
+                    micBtn.classList.remove('mic-active');
+                    micBtn.innerText = "🎙️ Try Again";
+                }
+            };
+
+            recognition.onerror = () => {
+                micBtn.classList.remove('mic-active');
+                micBtn.innerText = "🎙️ Tap to Speak";
+            };
+        }
+
+        function nextStageLevel2() {
+            currentStage++;
+            if (currentStage >= level2Data.length) { 
+                currentLevel = 3; currentStage = 0; renderLevel3(); 
+            } else renderLevel2();
+        }
+
+        function renderLevel3() {
+            const item = level3Data[currentStage];
+            document.getElementById('level-name').innerText = "Level 3: Spell";
+            document.getElementById('melody-text').innerText = "Spell the food word!";
+            
+            const content = document.getElementById('screen-content');
+            content.innerHTML = `
+                <div class="text-6xl mb-4">✨</div>
+                <button onclick="speak('${item.word}')" class="text-pink-400 font-bold mb-2 underline decoration-dotted">🔊 Hear Word</button>
+                <p class="text-gray-400 text-sm italic mb-6">"${item.hint}"</p>
+                <input type="text" id="spell-input" autocomplete="off" placeholder="Type..." class="w-full border-b-4 border-pink-300 text-center text-3xl focus:outline-none bg-transparent pb-2 uppercase text-pink-600">
+                <button onclick="checkLevel3()" class="w-full py-4 pink-gradient text-white rounded-3xl title-font shadow-lg mt-8 btn-bounce">CHECK 🎀</button>
+            `;
+            setTimeout(() => document.getElementById('spell-input').focus(), 300);
+        }
+
+        function checkLevel3() {
+            const input = document.getElementById('spell-input').value.toLowerCase().trim();
+            const correct = level3Data[currentStage].word.toLowerCase();
+            if (input === correct) {
+                celebrate();
+                currentStage++;
+                if (currentStage >= level3Data.length) showWin();
+                else renderLevel3();
+            } else {
+                document.getElementById('melody-text').innerText = "Not quite! Try again! 🎀";
+            }
+        }
+
+        function nextLevel() {
+            document.getElementById('start-screen').classList.add('hidden');
+            currentLevel = 1;
+            // Pre-cache first few commands immediately
+            level1Data.forEach(item => preCacheAudio(item.text));
+            renderLevel1();
+        }
+
+        function celebrate() {
+            score += 25;
+            document.getElementById('score').innerText = score;
+            const totalStages = 4 + level2Data.length + level3Data.length;
+            const progress = ( ( (currentLevel === 1 ? 0 : currentLevel === 2 ? 4 : 4 + level2Data.length) + currentStage ) / totalStages) * 100;
+            document.getElementById('progress-bar').style.width = progress + '%';
+            
+            for (let i = 0; i < 6; i++) {
+                const h = document.createElement('div');
+                h.className = 'heart'; h.innerHTML = '💖';
+                h.style.left = Math.random() * 80 + 10 + 'vw';
+                h.style.top = '80vh';
+                document.body.appendChild(h);
+                setTimeout(() => h.remove(), 1000);
+            }
+        }
+
+        function showWin() {
+            const content = document.getElementById('screen-content');
+            content.innerHTML = `
+                <div class="text-8xl mb-4">🏰</div>
+                <h1 class="title-font text-3xl text-pink-500">Book Master Queen!</h1>
+                <p class="text-gray-500 px-6">You've mastered all the food words!</p>
+                <button onclick="location.reload()" class="pink-gradient text-white px-10 py-4 rounded-full mt-6 title-font">PLAY AGAIN</button>
+            `;
+            document.getElementById('melody-text').innerText = "You are so smart!";
+        }
+
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && currentLevel === 3) checkLevel3();
+        });
+    </script>
+</body>
+</html>
